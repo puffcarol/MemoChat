@@ -10,7 +10,7 @@
 | **Production JS/TS** (`lib/` + `src/`, excl. `lib/client.js`) | 81 files · 25,113 L · 929,839 ch | 81 files · 17,936 L · 790,028 ch | **-28.6%** | **-15.0%** |
 | **Automated Verification** | 727 unit tests | **732 unit tests** (727 existing + 5 invariant/mutation) + 6 static lints | +5 tests, +6 lints | **100% PASS** |
 
-> **Why lossless JS/TS compaction plateaus at ~28.6% under strict 727-test preservation**: static reachability analysis confirmed **0 unimported modules** and only **5 unused exports** (all removed, along with 605->60 line data compaction of `ow-heroes-data.js`, comment-diary stripping, and syntax-safe structural compaction). Every remaining module is directly exercised by the 727 tests. Crossing 50% requires dropping non-MemoChat upstream subsystems (`src/` React panel ~5.1k L, `comfy-image` ~3.7k L, `env.js` Docker provisioner ~1.5k L, `official-bot-channel` ~0.5k L -> ~65% total reduction).
+> **Why lossless JS/TS compaction plateaus at ~28.6% under strict 727-test preservation**: static reachability analysis confirmed **0 unimported modules** and only **5 unused exports** (all removed, along with 605->60 line data compaction of `ow-heroes-data.js`, comment-diary stripping, and syntax-safe structural compaction). Every remaining module is directly exercised by the 727 tests. Crossing 50% requires dropping non-MemoChat upstream subsystems (`src/` React panel ~5.1k L, `comfy-image` ~3.7k L, `env.js` Docker provisioner ~1.5k L -> ~63% total reduction).
 
 ## 2. Prose Rules Replaced by Executable Code & Mutation Proof
 
