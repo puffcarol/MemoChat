@@ -33,7 +33,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/FablerTan/dsh-qq-relay.git"
+    "url": "git+https://github.com/puffcarol/MemoChat.git"
   },
   "scripts": {
     "build": "vite build",
