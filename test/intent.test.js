@@ -1,5 +1,5 @@
 /**
- * 入向意图编排单测（docs/intent.md）：
+ * 入向意图编排单测：
  * - model/intent.js 的纯判定：称呼 / bot 对话 / 直通原因优先级
  * - controller/intent.js 的编排器：关卡顺序与路由结果（deps 全用假实现，不发消息、不落盘）
  * 运行：pnpm test == node --test test/*.test.js

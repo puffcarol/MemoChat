@@ -537,13 +537,13 @@ function asComfyQueue(value: unknown): RelayComfyQueueView {
 }
 function asComfyConfig(value: unknown): RelayComfyConfigView {
   if (!isRecord(value)) {
-    return { enabled: false, baseUrl: 'http://192.168.1.10:8188', timeoutMs: 30000, skillEnabled: true, }
+    return { enabled: false, baseUrl: 'http://127.0.0.1:8188', timeoutMs: 30000, skillEnabled: true, }
   }
   return {
     enabled: value.enabled === true,
     baseUrl: typeof value.baseUrl === 'string' && value.baseUrl !== ''
       ? value.baseUrl
-      : 'http://192.168.1.10:8188',
+      : 'http://127.0.0.1:8188',
     timeoutMs: typeof value.timeoutMs === 'number' ? value.timeoutMs : 30000,
     skillEnabled: value.skillEnabled !== false,
   }

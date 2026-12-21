@@ -1,7 +1,7 @@
 {
-  "host": "http://192.168.1.10:8188",
+  "host": "http://127.0.0.1:8188",
   "remote_root": "/home/user/comfy",
-  "note": "API 格式工作流注册表（本机 macOS 跨机调用 192.168.1.10 的 ComfyUI）。每项 = api.json（提交给 /prompt 的图）+ schema.json（允许改的白名单参数）。新增工作流时在界面里 File → Export Workflow (API) 导出，登记到本文件。",
+  "note": "API 格式工作流注册表（默认连接本机 ComfyUI；跨机部署可修改 host / remote_root）。每项 = api.json（提交给 /prompt 的图）+ schema.json（允许改的白名单参数）。新增工作流时在界面里 File → Export Workflow (API) 导出，登记到本文件。",
   "workflows": {
     "qwen-t2i": {
       "title": "Qwen-Image-2.1 文生图（base 20 步）",
@@ -29,7 +29,7 @@
       "file": "moss_image_t2i.api.json",
       "schema": "moss_image_t2i.schema.json",
       "summary": "19 节点，纯文生图；支持自然语言 / tag / JSON Layout 三种提示词。9:16 2.0MP ≈ 1088x1936，约 66-96s。",
-      "source": "assets/moss-image.api.json 登记（2026-10-19），节点图原样保存，只加参数白名单"
+      "source": "MOSS-Image 原始 API 图登记（2026-10-19），节点图原样保存，只加参数白名单"
     },
     "h3-t2v": {
       "title": "MiniMax H3 文生视频（turbo LoRA / 8 步 / 24fps / 带音频）",

@@ -231,7 +231,7 @@ export function buildConfigPatch(form: RelayFormState): ParseResult<RelayConfigP
   if (personaText.length > 4000) { problems.push('轻量人设最多 4000 字符') }
   patch.persona = { enabled: form.personaEnabled, text: personaText }
   const comfyBaseUrl = form.comfyBaseUrl.trim()
-  if (comfyBaseUrl === '') { problems.push('ComfyUI 服务地址必填（如 http://192.168.1.10:8188）') }
+  if (comfyBaseUrl === '') { problems.push('ComfyUI 服务地址必填（如 http://127.0.0.1:8188）') }
   const comfyTimeoutText = form.comfyTimeout.trim()
   const comfyTimeoutMs = parseDurationMs(comfyTimeoutText)
   if (comfyTimeoutMs === null || comfyTimeoutMs < 3000 || comfyTimeoutMs > 120000) {

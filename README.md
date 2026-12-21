@@ -58,9 +58,12 @@ flowchart TD
 本仓库核心模型与控制器测试完全基于 Node.js 内置测试运行器，无需外部服务即可本地运行：
 
 ```bash
-# 语法、元数据与架构不变量自检
+# 语法、元数据与架构/安全/工作流契约不变量自检
 node scripts/check-syntax.mjs
 node scripts/check-invariants.mjs
+
+# 文档链接与 skill 引用完整性
+node scripts/check-docs.mjs
 
 # 运行全部单元测试（含行为不变量与变异测试）
 node --test test/*.test.js
@@ -77,7 +80,7 @@ node --test test/*.test.js
 | `DSH_QQ_DECORATION_GROUPS` | 启用 emoji / 颜文字 / 表情包轮换策略的群号（逗号分隔） | 空 |
 | `DSH_QQ_FAST_STICKER_GROUPS` | 缩短表情冷却至 6 分钟的群号（逗号分隔） | 空 |
 
-设计约束与上下文审计报告请参见 [DESIGN.md](docs/DESIGN.md) 与 [CONTEXT-AUDIT.md](docs/CONTEXT-AUDIT.md)。
+设计约束（仅保留代码中无法推断的运维边界与实测取舍）请参见 [DESIGN.md](docs/DESIGN.md)。
 
 ## 致谢与协议
 

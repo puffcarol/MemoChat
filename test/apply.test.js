@@ -184,7 +184,7 @@ test('apply：配置页路由注册、状态快照、保存校验与重连', asy
   assert.equal(status.config.comfySupported, true)
   assert.deepEqual(status.config.comfy, {
     enabled: false,
-    baseUrl: 'http://192.168.1.10:8188',
+    baseUrl: 'http://127.0.0.1:8188',
     timeoutMs: 30000,
     skillEnabled: true,
   })

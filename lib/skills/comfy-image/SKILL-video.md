@@ -111,8 +111,7 @@ runner 会打印本机产物路径（`已下载：/绝对路径/...mp4`）、远
   用 SSH 隧道后 `--host http://127.0.0.1:8188`。
 - 下载失败时 runner 会打印远端路径，可手动 `/view?filename=...&subfolder=video&type=output` 取回。
 
-## references
+## 资产与参数
 
-- [`references/video-workflows.md`](references/video-workflows.md)：三个视频工作流的节点结构、
-  采样参数、实测耗时与踩坑记录。
-- [`references/workflow-contracts.md`](references/workflow-contracts.md)：图片工作流契约（qwen / MOSS）。
+- 工作流与白名单：`workflows/registry.json`、`workflows/minimax_h3_*.{api,schema}.json`（`--list` 直接列出参数）。
+- 参数语义、默认值与范围以对应 `*.schema.json` 为准；实测耗时记录在 schema 的 `verified` / `notes`。

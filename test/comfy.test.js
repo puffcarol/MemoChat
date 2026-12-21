@@ -10,11 +10,13 @@
 
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import {
+  COMFY_SKILLS,
   DEFAULT_COMFY,
   maskComfyConfig,
   normalizeComfyConfig,
@@ -117,7 +119,7 @@ test('comfy：normalizeConfig 接入 / 设置页覆盖合并 / maskConfig 视图
 
   const withComfy = normalizeConfig({
     ...base,
-    comfy: { enabled: true, baseUrl: 'http://192.168.1.10:8188', timeoutMs: 60000, skillEnabled: false },
+    comfy: { enabled: true, baseUrl: 'http://127.0.0.1:8188', timeoutMs: 60000, skillEnabled: false },
   })
   assert.equal(withComfy.ok, true)
   assert.equal(withComfy.config.comfy.enabled, true)
@@ -159,10 +161,10 @@ test('comfy：SKILL.md 模板渲染（frontmatter 剥离 / 占位符替换 / 残
   assert.equal(stripFrontmatter('no frontmatter').trim(), 'no frontmatter')
 
   const content = renderComfySkillContent(template, {
-    baseUrl: 'http://192.168.1.10:8188',
+    baseUrl: 'http://127.0.0.1:8188',
     skillDir: '/tmp/skill',
   })
-  assert.equal(content.includes('host=http://192.168.1.10:8188'), true)
+  assert.equal(content.includes('host=http://127.0.0.1:8188'), true)
   assert.equal(content.includes('dir=/tmp/skill'), true)
   assert.equal(content.includes('---'), false, 'frontmatter 必须去掉')
   assert.equal(content.includes('{{'), false)
@@ -175,12 +177,12 @@ test('comfy：SKILL.md 模板渲染（frontmatter 剥离 / 占位符替换 / 残
 
 test('comfy：probeComfy 成功 / 连接失败 / 超时', async () => {
   const ok = await probeComfy({
-    baseUrl: 'http://192.168.1.10:8188/',
+    baseUrl: 'http://127.0.0.1:8188/',
     timeoutMs: 3000,
     fetchImpl: fakeFetch({ '/system_stats': STATS, '/queue': QUEUE }),
   })
   assert.equal(ok.reachable, true)
-  assert.equal(ok.target, 'http://192.168.1.10:8188')
+  assert.equal(ok.target, 'http://127.0.0.1:8188')
   assert.equal(ok.version, '0.3.9')
   assert.equal(ok.device, 'NVIDIA GeForce RTX 4070')
   assert.deepEqual(ok.queue, { running: 1, pending: 2 })
@@ -226,7 +228,7 @@ test('comfy：controller 探测成功 → 注册两个 skill；关闭配置 → 
     },
   }
   const state = { mode: 'ok' }
-  const config = { enabled: true, baseUrl: 'http://192.168.1.10:8188', timeoutMs: 3000, skillEnabled: true }
+  const config = { enabled: true, baseUrl: 'http://127.0.0.1:8188', timeoutMs: 3000, skillEnabled: true }
   const controller = createComfyController({
     getConfig: () => config,
     fetchImpl: fakeFetch({ '/system_stats': STATS, '/queue': QUEUE }, state),
@@ -254,7 +256,7 @@ test('comfy：controller 探测成功 → 注册两个 skill；关闭配置 → 
     assert.equal(registration.provider, 'dsh-qq-relay')
     assert.equal(registration.resourceBase.kind, 'directory')
     assert.equal(registration.resourceBase.path, dir)
-    assert.equal(registration.content.includes('host=http://192.168.1.10:8188'), true)
+    assert.equal(registration.content.includes('host=http://127.0.0.1:8188'), true)
     assert.equal(registration.content.includes('runner=' + dir + '/scripts/comfy_run.py'), true)
   }
 
@@ -395,6 +397,20 @@ test('comfy：一个 skill 模板坏了不影响另一个注册', async (t) => {
   assert.equal(skillState(status, 'comfy-video').error.includes('加载失败'), true)
   assert.deepEqual(registrations.map((item) => item.name), ['comfy-image'])
 })
+test('comfy：仓库内真实 SKILL 模板可渲染且 frontmatter name 与注册名一致', () => {
+  const skillDir = fileURLToPath(new URL('../lib/skills/comfy-image/', import.meta.url))
+  for (const skill of COMFY_SKILLS) {
+    const template = readFileSync(join(skillDir, skill.template), 'utf8')
+    const frontmatter = template.match(/^---\r?\n([\s\S]*?)\r?\n---/u)
+    assert.ok(frontmatter, `${skill.template} missing frontmatter`)
+    assert.equal(frontmatter[1].match(/^name:\s*(\S+)/m)?.[1], skill.name)
+    assert.ok(/^whenToUse:/m.test(frontmatter[1]), `${skill.template} missing whenToUse`)
+    const rendered = renderComfySkillContent(template, { baseUrl: 'http://127.0.0.1:8188', skillDir })
+    assert.ok(!rendered.includes('{{'))
+    assert.ok(rendered.includes('http://127.0.0.1:8188'))
+  }
+})
+
 test('comfy：/api/comfy/test 路由会 await 异步探测结果并回传（回归：Promise 被当成同步结果）', async () => {
   const { createConfigRoutes, COMFY_TEST_PATH } = await import('../lib/controller/config-routes.js')
   const probe = {

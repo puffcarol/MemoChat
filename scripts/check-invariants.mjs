@@ -1,9 +1,13 @@
 /**
- * Executable repository invariants — replaces unstructured prose rules from
- * docs/architecture.md, docs/puff-defense.md, docs/test-isolation.md, and
- * lib/skills/comfy-image/references/workflow-contracts.md.
+ * Executable repository invariants (zero dependencies):
+ * INV-1 zero external runtime deps in lib/
+ * INV-2 strict MVC boundary (lib/model must not import lib/controller or lib/index.js)
+ * INV-3 no hardcoded secrets or machine-specific paths in lib/ and src/
+ * INV-4 ComfyUI skill workflow registry <-> API graph <-> schema whitelist contract
+ * INV-5 test HOME isolation
+ * INV-6 plugin manifest consistency (package.json <-> cordis.patch.yml)
  *
- * Zero external dependencies; runs under `node scripts/check-invariants.mjs`.
+ * Run with `node scripts/check-invariants.mjs`.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
@@ -23,7 +27,127 @@ function walk(dir) {
 }
 
 const IMPORT_RE = /(?:import\s+(?:[\s\S]*?\s+from\s+)?|import\s*\()\s*['"]([^'"]+)['"]/g
-const SECRET_RE = /(sk-[A-Za-z0-9]{20,}|D:\/aPROGRAM|D:\\aPROGRAM|C:\\Users\\pfe|C:\/Users\/pfe)/
+const SECRET_RE = /(sk-[A-Za-z0-9]{20,}|[A-Za-z]:[\\/](?:Users|Documents)[\\/][^\s'"`)]+)/
+const PARAM_TYPES = new Set(['string', 'integer', 'number', 'boolean', 'enum', 'image'])
+
+function isPlainObject(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function readJson(path) {
+  return JSON.parse(readFileSync(path, 'utf8'))
+}
+
+function checkWorkflowRegistry(comfyDir, failures) {
+  const tag = '[INV-4 workflow-contract]'
+  const registryPath = join(comfyDir, 'registry.json')
+  if (!existsSync(registryPath)) return
+
+  let reg
+  try { reg = readJson(registryPath) } catch (error) {
+    failures.push(`${tag} registry.json is not valid JSON: ${error.message}`)
+    return
+  }
+  if (!isPlainObject(reg) || !isPlainObject(reg.workflows) || Object.keys(reg.workflows).length === 0) {
+    failures.push(`${tag} registry.json must have a non-empty "workflows" object`)
+    return
+  }
+
+  const referenced = new Set()
+  for (const [key, entry] of Object.entries(reg.workflows)) {
+    if (!isPlainObject(entry) || typeof entry.file !== 'string' || typeof entry.schema !== 'string') {
+      failures.push(`${tag} workflow "${key}" must declare string "file" and "schema"`)
+      continue
+    }
+    for (const name of [entry.file, entry.schema]) {
+      if (!name.endsWith('.json') || referenced.has(name)) {
+        failures.push(`${tag} workflow "${key}" has duplicate or non-JSON asset "${name}"`)
+      }
+      referenced.add(name)
+    }
+    const apiPath = join(comfyDir, entry.file)
+    const schemaPath = join(comfyDir, entry.schema)
+    if (!existsSync(apiPath)) failures.push(`${tag} workflow "${key}" references missing API graph "${entry.file}"`)
+    if (!existsSync(schemaPath)) failures.push(`${tag} workflow "${key}" references missing schema "${entry.schema}"`)
+    if (!existsSync(apiPath) || !existsSync(schemaPath)) continue
+
+    let graph
+    let schema
+    try { graph = readJson(apiPath) } catch (error) {
+      failures.push(`${tag} "${entry.file}" is not valid JSON: ${error.message}`)
+      continue
+    }
+    try { schema = readJson(schemaPath) } catch (error) {
+      failures.push(`${tag} "${entry.schema}" is not valid JSON: ${error.message}`)
+      continue
+    }
+    if (!isPlainObject(graph) || Object.keys(graph).length === 0) {
+      failures.push(`${tag} "${entry.file}" must be a non-empty API graph object`)
+      continue
+    }
+    for (const [nodeId, node] of Object.entries(graph)) {
+      if (!isPlainObject(node) || typeof node.class_type !== 'string' || !isPlainObject(node.inputs)) {
+        failures.push(`${tag} "${entry.file}" node "${nodeId}" must have class_type string and inputs object`)
+      }
+    }
+    if (!isPlainObject(schema) || schema.file !== entry.file) {
+      failures.push(`${tag} "${entry.schema}" schema.file must equal "${entry.file}"`)
+      continue
+    }
+    if (!isPlainObject(schema.params) || Object.keys(schema.params).length === 0) {
+      failures.push(`${tag} "${entry.schema}" must declare a non-empty params object`)
+      continue
+    }
+    for (const [param, spec] of Object.entries(schema.params)) {
+      const where = `${entry.schema} params.${param}`
+      if (!isPlainObject(spec)) {
+        failures.push(`${tag} ${where} must be an object`)
+        continue
+      }
+      if (!PARAM_TYPES.has(spec.type)) failures.push(`${tag} ${where} has unsupported type "${String(spec.type)}"`)
+      if (typeof spec.node !== 'string' || !isPlainObject(graph[spec.node])) {
+        failures.push(`${tag} ${where} targets missing node "${String(spec.node)}"`)
+        continue
+      }
+      if (typeof spec.field !== 'string' || !Object.prototype.hasOwnProperty.call(graph[spec.node].inputs, spec.field)) {
+        failures.push(`${tag} ${where} targets missing input "${spec.node}.${String(spec.field)}"`)
+      }
+      if (spec.type === 'enum') {
+        const options = spec.options
+        const optionKeys = Array.isArray(options) ? options : (isPlainObject(options) ? Object.keys(options) : [])
+        if (optionKeys.length === 0) failures.push(`${tag} ${where} enum options must be non-empty`)
+        if (spec.default !== undefined && !optionKeys.includes(spec.default)) {
+          failures.push(`${tag} ${where} default "${String(spec.default)}" is not an enum option`)
+        }
+      }
+      if (spec.type === 'integer' && spec.default !== undefined && !Number.isInteger(spec.default)) {
+        failures.push(`${tag} ${where} integer default must be an integer`)
+      }
+      if (spec.type === 'number' && spec.default !== undefined && (typeof spec.default !== 'number' || !Number.isFinite(spec.default))) {
+        failures.push(`${tag} ${where} number default must be finite`)
+      }
+      if (spec.type === 'string' && spec.default !== undefined && typeof spec.default !== 'string') {
+        failures.push(`${tag} ${where} string default must be a string`)
+      }
+      if (spec.type === 'boolean' && spec.default !== undefined && typeof spec.default !== 'boolean') {
+        failures.push(`${tag} ${where} boolean default must be a boolean`)
+      }
+      if (typeof spec.default === 'number') {
+        if (typeof spec.min === 'number' && spec.default < spec.min) failures.push(`${tag} ${where} default below min`)
+        if (typeof spec.max === 'number' && spec.default > spec.max) failures.push(`${tag} ${where} default above max`)
+      }
+      if (typeof spec.min === 'number' && typeof spec.max === 'number' && spec.min > spec.max) {
+        failures.push(`${tag} ${where} min > max`)
+      }
+    }
+  }
+
+  for (const file of readdirSync(comfyDir)) {
+    if ((file.endsWith('.api.json') || file.endsWith('.schema.json')) && !referenced.has(file)) {
+      failures.push(`${tag} unregistered workflow asset "${file}"`)
+    }
+  }
+}
 
 export function checkInvariants(root = defaultRoot) {
   const failures = []
@@ -67,31 +191,8 @@ export function checkInvariants(root = defaultRoot) {
     }
   }
 
-  // INV-4: ComfyUI skill workflow registry integrity (every referenced api/schema exists & parses)
-  const comfyDir = join(root, 'lib', 'skills', 'comfy-image', 'workflows')
-  const registryPath = join(comfyDir, 'registry.json')
-  if (existsSync(registryPath)) {
-    try {
-      const reg = JSON.parse(readFileSync(registryPath, 'utf8'))
-      const items = Array.isArray(reg) ? reg : (Array.isArray(reg.workflows) ? reg.workflows : Object.values(reg))
-      for (const item of items) {
-        if (!item || typeof item !== 'object') continue
-        for (const key of ['api', 'apiFile', 'schema', 'schemaFile', 'template']) {
-          const ref = item[key]
-          if (typeof ref === 'string' && ref.endsWith('.json')) {
-            const target = existsSync(join(comfyDir, ref)) ? join(comfyDir, ref) : join(comfyDir, '..', ref)
-            if (!existsSync(target)) {
-              failures.push(`[INV-4 workflow-contract] registry.json references missing file "${ref}"`)
-            } else {
-              JSON.parse(readFileSync(target, 'utf8'))
-            }
-          }
-        }
-      }
-    } catch (err) {
-      failures.push(`[INV-4 workflow-contract] invalid JSON in comfy workflows: ${err.message}`)
-    }
-  }
+  // INV-4: ComfyUI skill workflow registry <-> API graph <-> schema whitelist contract
+  checkWorkflowRegistry(join(root, 'lib', 'skills', 'comfy-image', 'workflows'), failures)
 
   // INV-5: Test HOME isolation — tests mutating HOME directly must use isolateHome helper
   const testFiles = walk(join(root, 'test')).filter((f) => f.endsWith('.test.js'))

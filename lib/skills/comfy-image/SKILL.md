@@ -111,8 +111,7 @@ python3 "{{SKILL_DIR}}/scripts/comfy_run.py" --host {{COMFY_HOST}} qwen-edit \
 
 ## references
 
-- [`references/workflow-contracts.md`](references/workflow-contracts.md)：qwen 三件套的细节与契约。
 - [`references/moss-image.md`](references/moss-image.md)：**仅 MOSS-Image**（JSON Layout、文字、倾斜、密度上限），
   不要套到 `qwen-t2i` / `qwen-i2i` / `qwen-edit`。
-- [`assets/moss-image.api.json`](assets/moss-image.api.json)：MOSS-Image 的原始 API 图（已按 `moss-t2i` 登记进 registry，可直接用 runner 跑）。
-- 远端工作流导出与新增流程见 `references/workflow-contracts.md`「新增工作流」一节。
+- 工作流资产、参数白名单与说明：`workflows/registry.json` 与对应的 `*.schema.json`（`--list` 直接列出参数）。
+- 新增工作流：界面导出 API 图 → `workflows/<name>.api.json` + `<name>.schema.json` → 登记 `registry.json` → 先 `--dry-run` 核对（`scripts/check-invariants.mjs` 会校验节点/字段/默认值契约）。

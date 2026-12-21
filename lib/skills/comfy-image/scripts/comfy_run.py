@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""按 workflows/ 注册表提交 API 格式的 ComfyUI 工作流（跨机版）。
+"""按 workflows/ 注册表提交 API 格式的 ComfyUI 工作流。
 
-本 skill 跑在 macOS 上，ComfyUI 实例在 192.168.1.10:8188（可用 --host 或 COMFY_HOST 覆盖）。
-和原版（运行在 ComfyUI 同机）的区别只有三处：
-  1. 默认 host 指向局域网地址；
-  2. 参考图通过 /upload/image 传到远端 input 目录；
-  3. 产物用 /view 下载回本机（远端路径也会打印出来）。
+默认连接本机 ComfyUI（http://127.0.0.1:8188，可用 --host 或 COMFY_HOST 覆盖）。
+跨机部署时修改 workflows/registry.json 的 host / remote_root：
+  1. 参考图通过 /upload/image 传到远端 input 目录；
+  2. 产物用 /view 下载回本机（远端路径也会打印出来）。
 
 只允许修改 schema.json 里声明的参数（白名单）—— `POST /prompt` 能提交任意图，
 而自定义节点里可以跑任意 Python，所以"让调用方自由改图"等同于交出远端机器的执行权。
@@ -32,7 +31,7 @@ SKILL_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 WORKFLOWS_DIR = os.path.join(SKILL_DIR, "workflows")
 REGISTRY = os.path.join(WORKFLOWS_DIR, "registry.json")
 
-DEFAULT_HOST = "http://192.168.1.10:8188"
+DEFAULT_HOST = "http://127.0.0.1:8188"
 DEFAULT_REMOTE_ROOT = "/home/user/comfy"
 # DSH 的写沙箱只允许会话工作目录：产物与参考图默认落在 <会话工作目录>/assets/comfy/{output,input}。
 # 用 os.getcwd() 而不是 skill 安装目录——skill 跟着插件装，可能只读、也不是用户会话目录。
@@ -84,7 +83,7 @@ def check_host(host):
 
 
 def upload_image(host, path):
-    """上传到远端 ComfyUI 的 input 目录（本部署即 /home/user/comfy/素材/input）。"""
+    """上传到远端 ComfyUI 的 input 目录（即 <remote_root>/素材/input）。"""
     with open(path, "rb") as handle:
         content = handle.read()
     boundary = "----comfy-run-boundary"
@@ -144,7 +143,7 @@ def download_output(host, item, local_dir):
 
 
 def load_registry():
-    with open(REGISTRY) as handle:
+    with open(REGISTRY, encoding="utf-8") as handle:
         return json.load(handle)
 
 
@@ -153,9 +152,9 @@ def load_workflow(key):
     if entry is None:
         keys = ", ".join(load_registry()["workflows"])
         raise SystemExit(f"未知工作流 {key!r}，可选：{keys}")
-    with open(os.path.join(WORKFLOWS_DIR, entry["file"])) as handle:
+    with open(os.path.join(WORKFLOWS_DIR, entry["file"]), encoding="utf-8") as handle:
         graph = json.load(handle)
-    with open(os.path.join(WORKFLOWS_DIR, entry["schema"])) as handle:
+    with open(os.path.join(WORKFLOWS_DIR, entry["schema"]), encoding="utf-8") as handle:
         schema = json.load(handle)
     return entry, graph, schema
 
@@ -360,7 +359,7 @@ def report(record, host, output_dir, remote_root):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="提交注册表里的 ComfyUI API 工作流（跨机）")
+    parser = argparse.ArgumentParser(description="提交注册表里的 ComfyUI API 工作流")
     parser.add_argument("workflow", nargs="?", help="注册表里的 key")
     parser.add_argument("--list", action="store_true", help="列出已登记的工作流")
     parser.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
@@ -382,7 +381,7 @@ def main():
         print(f"本机产物目录：{output_dir}")
         print()
         for key, entry in registry["workflows"].items():
-            with open(os.path.join(WORKFLOWS_DIR, entry["schema"])) as handle:
+            with open(os.path.join(WORKFLOWS_DIR, entry["schema"]), encoding="utf-8") as handle:
                 params = ", ".join(json.load(handle)["params"])
             print(f"{key}\n  {entry['title']}\n  {entry['summary']}\n  参数：{params}")
         return 0

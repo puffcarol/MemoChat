@@ -8,7 +8,7 @@
     "459:474 resolution=0 表示参考图保持自身尺寸（对齐到 32）；调大则把参考图压到约 resolution² 像素，更快但丢细节。",
     "出图尺寸 = 参考图尺寸对齐到 32（size_mode=reference 时），想固定比例必须切 size_mode=selector。",
     "472 ImageCompare 是输出节点，compare_view 以 {\"__value__\": [...]} 形式导出，服务端接受，不影响出图。",
-    "想接多张参考图：TextEncodeQwenImage21 的 images 支持 image_1..image_16，但本图只导出了 image_1 一个槽，需要新增加载节点（见 references/workflow-contracts.md）。"
+    "想接多张参考图：TextEncodeQwenImage21 的 images 支持 image_1..image_16，但本图只导出了 image_1 一个槽，需要新增加载节点（照 470/image_1 复制）。"
   ],
   "params": {
     "prompt": {

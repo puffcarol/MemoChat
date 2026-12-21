@@ -1,6 +1,5 @@
 /**
- * Executable behavioral invariants distilled from docs/puff-defense.md,
- * docs/chat-context.md, docs/config.md, docs/drum-game.md, and docs/tools.md.
+ * Executable behavioral invariants distilled from the former design/tooling prose docs.
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -9,6 +8,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 
 import { checkInvariants } from '../scripts/check-invariants.mjs'
+import { checkDocs } from '../scripts/check-docs.mjs'
 import { puffToolDenial, PUFF_STICKERS } from '../lib/model/puff-policy.js'
 import { redactPuffSecrets } from '../lib/model/puff-defense.js'
 import { sanitizeChatText } from '../lib/model/prompt.js'
@@ -83,13 +83,79 @@ test('INV-MUTATION: static invariant checker catches all 6 injected violations',
     "import { x } from '../controller/relay.js'",
     "export const key = 'sk-1234567890abcdefghijklmno'",
   ].join('\n'))
-  writeFileSync(join(root, 'lib', 'skills', 'comfy-image', 'workflows', 'registry.json'), JSON.stringify([{ api: 'missing.api.json' }]))
+  writeFileSync(
+    join(root, 'lib', 'skills', 'comfy-image', 'workflows', 'registry.json'),
+    JSON.stringify({ workflows: { bad: { file: 'missing.api.json', schema: 'missing.schema.json' } } }),
+  )
   writeFileSync(join(root, 'test', 'bad.test.js'), "process.env." + "HOME = '/tmp/x'\n")
   writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'dsh-qq-relay' }))
   writeFileSync(join(root, 'cordis.patch.yml'), 'id: wrong-name\n')
 
   const failures = checkInvariants(root)
   for (const tag of ['INV-1', 'INV-2', 'INV-3', 'INV-4', 'INV-5', 'INV-6']) {
+    assert.ok(failures.some((f) => f.includes(tag)), `expected ${tag} to be caught, got: ${failures.join('; ')}`)
+  }
+})
+
+test('INV-WORKFLOW-CONTRACT: registry, API graph, schema whitelist, and file bijection are validated', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'memochat-wf-mut-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const dir = join(root, 'lib', 'skills', 'comfy-image', 'workflows')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(join(dir, 'registry.json'), JSON.stringify({
+    workflows: {
+      bad: { file: 'bad.api.json', schema: 'bad.schema.json' },
+      wrongfile: { file: 'wf.api.json', schema: 'wrongfile.schema.json' },
+    },
+  }))
+  writeFileSync(join(dir, 'bad.api.json'), JSON.stringify({
+    '1': { class_type: 'Sampler', inputs: { seed: 1, steps: 20, mode: 'a' } },
+  }))
+  writeFileSync(join(dir, 'bad.schema.json'), JSON.stringify({
+    file: 'bad.api.json',
+    params: {
+      missingNode: { node: '99', field: 'seed', type: 'integer' },
+      missingField: { node: '1', field: 'nope', type: 'number' },
+      badDefault: { node: '1', field: 'mode', type: 'enum', options: { a: true }, default: 'z' },
+    },
+  }))
+  writeFileSync(join(dir, 'wf.api.json'), JSON.stringify({
+    '1': { class_type: 'X', inputs: { x: 1 } },
+  }))
+  writeFileSync(join(dir, 'wrongfile.schema.json'), JSON.stringify({
+    file: 'other.api.json',
+    params: { p: { node: '1', field: 'x', type: 'string' } },
+  }))
+  writeFileSync(join(dir, 'orphan.api.json'), JSON.stringify({ '1': { class_type: 'X', inputs: {} } }))
+
+  const failures = checkInvariants(root).filter((f) => f.includes('[INV-4 workflow-contract]'))
+  assert.ok(failures.some((f) => f.includes('schema.file must equal')))
+  assert.ok(failures.some((f) => f.includes('missing node "99"')))
+  assert.ok(failures.some((f) => f.includes('missing input "1.nope"')))
+  assert.ok(failures.some((f) => f.includes('is not an enum option')))
+  assert.ok(failures.some((f) => f.includes('unregistered workflow asset "orphan.api.json"')))
+})
+
+test('DOC-MUTATION: doc lint catches dead links, dead paths, unknown placeholders, frontmatter, and registry drift', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'memochat-doc-mut-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const skillDir = join(root, 'lib', 'skills', 'comfy-image')
+  mkdirSync(join(skillDir, 'workflows'), { recursive: true })
+  writeFileSync(join(root, 'README.md'), [
+    '[dead](docs/missing.md)',
+    'see `docs/also-missing.md`',
+    'host={{COMFY_HOST}} unknown={{BAD_PLACEHOLDER}}',
+  ].join('\n'))
+  writeFileSync(join(skillDir, 'SKILL.md'), [
+    '# no frontmatter',
+    'run `workflows/nope.api.json`',
+  ].join('\n'))
+  writeFileSync(join(skillDir, 'workflows', 'registry.json'), JSON.stringify({
+    workflows: { 'ghost-workflow': { file: 'a.api.json', schema: 'a.schema.json' } },
+  }))
+
+  const { failures } = checkDocs(root)
+  for (const tag of ['DOC-LINK', 'DOC-REF', 'DOC-PLACEHOLDER', 'DOC-FRONTMATTER', 'DOC-REGISTRY']) {
     assert.ok(failures.some((f) => f.includes(tag)), `expected ${tag} to be caught, got: ${failures.join('; ')}`)
   }
 })

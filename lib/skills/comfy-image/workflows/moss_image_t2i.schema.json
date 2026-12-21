@@ -1,7 +1,7 @@
 {
   "title": "MOSS-Image SFT 文生图（int8 convrot / 20 步 / CFG 5）",
   "file": "moss_image_t2i.api.json",
-  "source": "由 assets/moss-image.api.json 登记（2026-10-19），仅把参数白名单化，节点图原样保存",
+  "source": "由 MOSS-Image 原始 API 图登记（2026-10-19），仅把参数白名单化，节点图原样保存",
   "notes": [
     "MOSS-Image 的提示词支持自然语言 / tag 序列 / JSON Layout 三种，直接用 prompt 覆盖节点 4 的 text。",
     "JSON Layout 的 bbox 必须是中心原点绝对像素（[y1,x1,y2,x2]），且编译尺寸要和 ResolutionSelector 出的尺寸一致。",

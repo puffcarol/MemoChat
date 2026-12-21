@@ -122,7 +122,7 @@ export function ComfyPanel({ model }: { model: RelaySettingsModel }): ReactEleme
           <TextInput
             value={form.comfyBaseUrl}
             onChange={(value) => { updateField('comfyBaseUrl', value) }}
-            placeholder="http://192.168.1.10:8188"
+            placeholder="http://127.0.0.1:8188"
             ariaLabel="ComfyUI 服务地址"
           />
         </Row>
