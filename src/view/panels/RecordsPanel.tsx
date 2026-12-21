@@ -1,15 +1,8 @@
-/**
- * 「记录」二级页：聊天记录保留天数 + 立即清理（client View 层）。
- */
-
 import { ChatSummariesCard } from './ChatSummariesCard.js'
 import { RotateStatusCard } from './BehaviorPanel.js'
 import type { ReactElement } from 'react'
-
 import { Block, Button, Card, Row, TextInput } from '../controls.js'
 import type { RelaySettingsModel } from '../../viewmodel/settings.js'
-
-/** 记录清理配置。 */
 export function RecordsPanel({ model }: { model: RelaySettingsModel }): ReactElement {
   const { form, updateField } = model
   return (

@@ -1,33 +1,13 @@
-/**
- * 配置页 ⇄ host 的 HTTP 面（client Model 层）。
- *
- * 三条同源相对路由（host 侧注册在 `lib/controller/config-routes.js`）：
- *   GET  /dsh-qq-relay/api/status
- *   POST /dsh-qq-relay/api/config
- *   POST /dsh-qq-relay/api/reconnect
- *
- * 统一信封 `{ ok: true, value }` / `{ ok: false, error: { code, message } }`。
- * `fetch` 由组合根注入：ViewModel / View 不碰全局，桩实现即可覆盖成功与失败两条路。
- */
-
-/** 闸门里可在设置页编辑的参数（时长单位：毫秒）。 */
 export interface RelayGateConfigView {
   debounceMs: number
   fastMinReplyIntervalMs: number
   jevThreshold: number
-  /** jev 决策模型 id（v0.25.6；默认 typesafe/jev-1.14，页面可改）。 */
   model: string
-  /** jev 分类器地址（v0.25.6；默认 OpenRouter Decisions API，页面可改，host 只接受 https）。 */
   jevEndpoint: string
-  /** jev API key 是否已配置（v0.24.0；host **永不回显 key 本身**）。 */
   jevApiKeyConfigured: boolean
-  /** key 来源：config = 设置页保存，env = 环境变量，none = 未配置。 */
   jevApiKeySource: 'config' | 'env' | 'none'
-  /** 兜底环境变量名（gate.jevApiKeyEnv，默认 OPENROUTER_API_KEY）。 */
   jevApiKeyEnv: string
 }
-
-/** 每群闸门状态（v0.14.0 面板；来自 state 文件，只读）。 */
 export interface RelayGateGroupStatusView {
   groupId: number
   pending: number
@@ -38,15 +18,12 @@ export interface RelayGateGroupStatusView {
   evaluating: boolean
   dshBusy: boolean
 }
-
-/** 闸门运行状态（只读提示用）。 */
 export interface RelayGateStatusView {
   enabled: boolean
   classifier: string | null
   model: string
   threshold: number
   slowTimer: number
-  /** 实时计数（v0.14.0；旧 host 缺字段时为 0）。 */
   pendingMessages: number
   pendingGroups: number
   timers: number
@@ -54,103 +31,63 @@ export interface RelayGateStatusView {
   sendQueue: number
   groups: RelayGateGroupStatusView[]
 }
-
-/** 代答（v0.18.0）：@ 名单里的人且 TA 最近没说话时，以机器人身份代 TA 回应。 */
 export interface RelayProxyReplyConfigView {
   enabled: boolean
-  /** 目标名单：QQ 号或群名片 / 昵称。 */
   targets: string[]
-  /** 沉默窗口（毫秒）；0 = 不检查沉默（总是代答）。 */
   silenceWindowMs: number
 }
-
-/** 会话轮换配置（v0.34.52）：`rotate` 段。 */
 export interface RelayRotateConfigView {
   enabled: boolean
-  /** 上海时间交接小时列表，统一延后一分钟。 */
   hours: number[]
-  /** 触发后至少安静多久才真换（毫秒）。 */
   idleMs: number
-  /** 交接条字数上限。 */
   handoffChars: number
 }
-
-/** 某个群当前的会话寿命快照（v0.34.52；GET /api/rotate）。 */
 export interface RelayRotateGroupView {
   groupId: number
   sessionId: string
-  /** false = 还没接回过会话（重启后第一次说话才有数据）。 */
   tracked: boolean
-  /** 当前会话开始时间（毫秒）。 */
   startedAt: number
-  /** 当前会话已经跑过的模型调用数。 */
   calls: number
-  /** 当前会话见过的最大单轮输入 token。 */
   contextTokens: number
   lastActivityAt: number
   busy: boolean
-  /** `''` = 没到阈值；`hours` / `calls` / `context` = 到点的原因。 */
   reason: '' | 'hours' | 'calls' | 'context'
-  /** 现在这一轮会不会换（安静够了 / 超 1.5 倍）。 */
   due: boolean
 }
-
-/** 会话轮换状态（v0.34.52）。 */
 export interface RelayRotateStatusView {
   config: RelayRotateConfigView | null
   groups: RelayRotateGroupView[]
 }
-
-/** DSH agent preset 名册里的一个预设（v0.19.0）。 */
 export interface RelayAgentPresetView {
   id: string
   name: string
   description: string
-  /** 非空 = 该预设激活失败，不能用于新会话。 */
   broken: string
 }
-
-/** 轻量人设（v0.19.0）：每轮 prompt 前注入的文本，不依赖 profile 改动。 */
 export interface RelayPersonaConfigView {
   enabled: boolean
   text: string
 }
-
-/** ComfyUI 画图配置（v0.21.0）：设置页「画图」二级页可编辑。 */
 export interface RelayComfyConfigView {
-  /** 是否启用画图能力（关闭时探测与 skill 注册都停止）。 */
   enabled: boolean
-  /** ComfyUI HTTP 地址（无鉴权，只应指向可信网络）。 */
   baseUrl: string
-  /** 探测 / 请求超时（毫秒）。 */
   timeoutMs: number
-  /** 连接成功后是否把画图 skill 注册给 DSH。 */
   skillEnabled: boolean
 }
-
-/** ComfyUI 队列长度（运行中 / 等待中）。 */
 export interface RelayComfyQueueView {
   running: number
   pending: number
 }
-
-/** 一个画图 / 视频 skill 的动态注册状态（v0.22.0 起 status.comfy.skills 数组的元素）。 */
 export interface RelayComfySkillStateView {
   name: string
   loaded: boolean
   error: string
 }
-
-/**
- * ComfyUI 运行状态（v0.22.0 起含 `skills` 数组：comfy-image / comfy-video）。
- * 旧 host 缺字段时按「未连接 / 不支持」兜底，页面不白屏。
- */
 export interface RelayComfyStatusView {
   enabled: boolean
   baseUrl: string
   timeoutMs: number
   skillEnabled: boolean
-  /** false = 宿主没有 skills 服务，画图 skill 无法加载。 */
   supported: boolean
   reachable: boolean
   checking: boolean
@@ -159,11 +96,8 @@ export interface RelayComfyStatusView {
   version: string
   device: string
   queue: RelayComfyQueueView
-  /** 连接成功后 host 尝试注册的 skill（每项带自己的加载状态与错误）；坏数据回落空数组。 */
   skills: RelayComfySkillStateView[]
 }
-
-/** 一次连通性探测的结果（`POST /api/comfy/test` 的 probe）。 */
 export interface RelayComfyProbeView {
   target: string
   reachable: boolean
@@ -174,21 +108,15 @@ export interface RelayComfyProbeView {
   checkedAt: number
   latencyMs: number
 }
-
-/** 「测试连接」接口的 value：探测结果 + 最新状态快照。 */
 export interface RelayComfyTestValue {
   probe: RelayComfyProbeView
   status: RelayStatusView
 }
-
-/** 环境配置（v0.23.0）：NapCat Docker 环境目录 + WebUI token（只写不读）。 */
 export interface RelayEnvConfigView {
   enabled: boolean
   dir: string
   webuiTokenConfigured: boolean
 }
-
-/** 环境页的一个白名单动作（host 下发的动作目录）。 */
 export interface RelayEnvActionView {
   id: string
   title: string
@@ -196,8 +124,6 @@ export interface RelayEnvActionView {
   confirm: boolean
   description: string
 }
-
-/** 环境检查的一步（ok / warn / error / skip）。 */
 export interface RelayEnvStepView {
   id: string
   title: string
@@ -206,36 +132,24 @@ export interface RelayEnvStepView {
   evidence: string[]
   actions: string[]
 }
-
-/** 环境步骤汇总计数。 */
 export interface RelayEnvSummaryView {
   ok: number
   warn: number
   error: number
   skip: number
 }
-
-/** 一条动作日志。 */
 export interface RelayEnvLogEntryView {
   seq: number
   at: number
   level: string
   text: string
 }
-
-/** 一键修复计划（v0.25.0）：页面据此提示「将执行什么」并在需要时弹一次确认。 */
 export interface RelayEnvFixPlanView {
-  /** 本次会依次执行的动作 id（按执行顺序）。 */
   sequence: string[]
-  /** 与 sequence 对齐的动作标题（确认框 / 提示行用）。 */
   titles: string[]
-  /** 计划里有安装 / 启动引擎 / 覆盖 compose → 点「一键修复」要先确认。 */
   needsConfirm: boolean
-  /** 第一个还没通过的步骤（全部通过时为 null）。 */
   next: { id: string; title: string; status: string; detail: string } | null
 }
-
-/** 环境页状态（GET /api/env）：步骤 + 动作目录 + 日志尾部。 */
 export interface RelayEnvStatusView {
   supported: boolean
   platform: string
@@ -247,13 +161,10 @@ export interface RelayEnvStatusView {
   running: { action: string; startedAt: number } | null
   summary: RelayEnvSummaryView
   steps: RelayEnvStepView[]
-  /** 一键修复计划（旧 host 没有这个字段 → 空计划）。 */
   fixPlan: RelayEnvFixPlanView
   actions: RelayEnvActionView[]
   log: { cursor: number; entries: RelayEnvLogEntryView[] }
 }
-
-/** 环境动作的 value：最新状态 + 日志游标；open-webui 会带 url。 */
 export interface RelayEnvActionValue {
   action: string
   status: RelayEnvStatusView
@@ -261,26 +172,18 @@ export interface RelayEnvActionValue {
   accepted?: boolean
   url?: string
 }
-
-/** 手动换会话的 value（v0.34.52）。 */
 export interface RelayRotateNowValue {
   groupId: number
   sessionId: string
-  /** 交接条字数。 */
   chars: number
   from: number
   to: number
 }
-
-/** host 侧 agent preset 名册（服务缺失时 supported=false，页面隐藏选择器）。 */
 export interface RelayAgentPresetsView {
   supported: boolean
   items: RelayAgentPresetView[]
-  /** 当前配置的 preset 不在名册里（已删除 / 未声明），下次建会话会退回默认。 */
   missing: boolean
 }
-
-/** 插件管理的 QQ 预设（v0.20.0）：persona + 可选模型 / 思考层级 / 权限。 */
 export interface RelayPresetView {
   id: string
   name: string
@@ -289,87 +192,58 @@ export interface RelayPresetView {
   model: {
     provider: string
     model: string
-    /** 空串 = 跟随模型默认。 */
     reasoningEffort: string
   }
-  /** 空串 = 不指定权限预设。 */
   permissionPreset: string
   order: number
 }
-
-/** 模型目录里的一个思考层级。 */
 export interface RelayReasoningEffortView {
   id: string
   name: string
   description: string
 }
-
-/** 模型目录里的一个模型。 */
 export interface RelayModelView {
   id: string
   name: string
   description: string
-  /** 空数组 = 该模型没有可选思考层级。 */
   efforts: RelayReasoningEffortView[]
   defaultEffort: string
 }
-
-/** 模型目录里的一个 provider。 */
 export interface RelayModelProviderView {
   id: string
   name: string
   models: RelayModelView[]
 }
-
-/** 宿主模型目录（页面里选 provider / model / 思考层级）。 */
 export interface RelayModelCatalogView {
   groups: RelayModelProviderView[]
   default: { provider: string; model: string; reasoningEffort: string }
 }
-
-/** 权限预设目录（沙箱 + 审批的组合）。 */
 export interface RelayPermissionOptionView {
   value: string
   name: string
   description: string
 }
-
 export interface RelayPermissionCatalogView {
   options: RelayPermissionOptionView[]
   defaultPreset: string
 }
-
-/** host 侧的配置视图（token 永不出现，只有是否已配置与来源）。 */
 export interface RelayConfigView {
   wsUrl: string
   selfId: number
   groups: number[]
   workspace: string
-  /** 群号 → 项目目录（设置页可编辑）。 */
   groupWorkspaces: Record<string, string>
-  /** 聊天记录保留天数；0 = 永不自动删除。 */
   chatRetentionDays: number
-  /** 闸门参数（设置页可编辑）。 */
   gate: RelayGateConfigView
-  /** host 是否已经返回 gate 配置（旧版 host 为 false，页面应提示重启）。 */
   gateSupported: boolean
-  /** 代答配置（v0.18.0；旧 host 缺字段时按默认关闭兜底）。 */
   proxyReply: RelayProxyReplyConfigView
-  /** 会话使用的 DSH agent preset id（v0.19.0）；空串 = 宿主默认预设。 */
   agentPreset: string
-  /** 轻量人设（v0.19.0）；默认关闭。 */
   persona: RelayPersonaConfigView
-  /** ComfyUI 画图配置（v0.21.0）；旧 host 缺字段时按默认值兜底。 */
   comfy: RelayComfyConfigView
-  /** host 是否已经返回 comfy 配置（旧版 host 为 false，页面应提示重启）。 */
   comfySupported: boolean
-  /** 环境配置（v0.23.0）；旧 host 缺字段时按默认值兜底。 */
   environment: RelayEnvConfigView
-  /** host 是否已经返回 environment 段（旧版 host 为 false，页面应提示重启）。 */
   environmentSupported: boolean
-  /** 会话轮换配置（v0.34.52）；旧 host 缺字段时按默认值兜底。 */
   rotate: RelayRotateConfigView
-  /** host 是否已经返回 rotate 段（旧版 host 为 false，页面应提示重启）。 */
   rotateSupported: boolean
   sessionTitle: string
   replyChunkSize: number
@@ -377,8 +251,6 @@ export interface RelayConfigView {
   accessTokenConfigured: boolean
   accessTokenSource: 'profile' | 'settings'
 }
-
-/** 群 → DSH 会话映射（只读）。 */
 export interface RelayMappingView {
   groupId: number
   sessionId: string
@@ -386,16 +258,12 @@ export interface RelayMappingView {
   workspacePath: string
   createdAt: number
 }
-
-/** workspace 挂载失败的会话（v0.21.1）：会在 DSH 侧栏显示为「未分组」。 */
 export interface RelayWorkspaceAttachIssueView {
   groupId: number
   sessionId: string
   error: string
   at: number
 }
-
-/** 状态快照：连接 / 配置 / 单实例锁 / 群映射。 */
 export interface RelayStatusView {
   plugin: string
   started: boolean
@@ -404,46 +272,31 @@ export interface RelayStatusView {
   problems: string[]
   lock: { pid: number; startedAt: number; host?: string } | null
   config: RelayConfigView
-  /** 闸门运行状态；配置无效时为 null。 */
   gate: RelayGateStatusView | null
-  /** DSH agent preset 名册（v0.19.0）；旧 host 缺字段时按「不支持」兜底。 */
   agentPresets: RelayAgentPresetsView
-  /** 插件管理的预设（v0.20.0）。 */
   presets: RelayPresetView[]
-  /** 动态注册状态：supported=false 时预设只在 presets.json 里、DSH 不可选。 */
   presetService: { supported: boolean; registered: string[] }
-  /** 模型目录（v0.20.0；可能是 null：宿主未就绪 / 无可用 provider）。 */
   modelCatalog: RelayModelCatalogView | null
-  /** 权限目录（v0.20.0；可能是 null：宿主没有 permission-presets 行）。 */
   permissionCatalog: RelayPermissionCatalogView | null
-  /** ComfyUI 画图状态（v0.21.0）；旧 host 缺字段时按「未连接 / 不支持」兜底。 */
   comfy: RelayComfyStatusView
   mappings: RelayMappingView[]
-  /** workspace 挂载健康（v0.21.1；旧 host 缺字段时为空数组）。 */
   workspace: { attachIssues: RelayWorkspaceAttachIssueView[] }
 }
-
-/** 立即清理的结果（v0.13.0）：删除计数 + 清理后的状态快照。 */
 export interface RelayCleanupView {
   days: number
   chat: number
   media: number
   at: number
 }
-
-/** 立即清理接口的 value：计数 + 最新状态（页面据此刷新状态行）。 */
 export interface RelayCleanupValue {
   cleanup: RelayCleanupView
   status: RelayStatusView
 }
-
-/** 最近消息（v0.14.0 面板）：聊天记录里的一条只读消息。 */
 export interface RelayPanelMessageMediaView {
   kind: string
   status: string
   path: string
 }
-
 export interface RelayPanelMessageView {
   messageId: string
   time: number
@@ -453,34 +306,24 @@ export interface RelayPanelMessageView {
   replyToId: string
   media: RelayPanelMessageMediaView[]
 }
-
-/** `GET /messages` 的 value。 */
 export interface RelayMessagesValue {
   groupId: number
   limit: number
   windowMs: number
   messages: RelayPanelMessageView[]
 }
-
-/** 解除单个群绑定的 value。 */
 export interface RelayMappingDeleteValue {
   mapping: { groupId: number; removed: boolean }
   status: RelayStatusView
 }
-
-/** 清空全部映射的 value。 */
 export interface RelayMappingsClearValue {
   mappings: { cleared: number }
   status: RelayStatusView
 }
-
-/** 保存 / 删除预设的 value（最新预设列表 + 状态）。 */
 export interface RelayPresetsValue {
   presets: RelayPresetView[]
   status: RelayStatusView
 }
-
-/** 保存时提交的可编辑字段（未改的字段不出现）。 */
 export interface RelayConfigPatch {
   wsUrl?: string
   accessToken?: string
@@ -489,44 +332,35 @@ export interface RelayConfigPatch {
   workspace?: string
   groupWorkspaces?: Record<string, string>
   chatRetentionDays?: number
-  /** 只提交设置页可改的子项；时长用 45s / 10m 这类文本，host 校验。 */
   gate?: {
     debounce?: string
     fastMinReplyInterval?: string
     jevThreshold?: number
-    /** v0.25.6：jev 模型 id / 分类器地址（可读可改）。 */
     model?: string
     jevEndpoint?: string
-    /** v0.24.0：只写不读；留空 / 缺省表示不修改。 */
     jevApiKey?: string
   }
-  /** 代答（v0.18.0）：只提交这三个子项；沉默窗口用 10m 这类文本，host 校验。 */
   proxyReply?: {
     enabled?: boolean
     targets?: string[]
     silenceWindow?: string
   }
-  /** 会话使用的 DSH agent preset id（v0.19.0）；空串 = 宿主默认预设。 */
   agentPreset?: string
-  /** 轻量人设（v0.19.0）：开关 + 文本一起提交。 */
   persona?: {
     enabled?: boolean
     text?: string
   }
-  /** ComfyUI 画图（v0.21.0）：整块提交；timeoutMs 用毫秒数字，baseUrl 由 host 校验。 */
   comfy?: {
     enabled?: boolean
     baseUrl?: string
     timeoutMs?: number
     skillEnabled?: boolean
   }
-  /** 环境配置（v0.23.0）：webuiToken 留空表示不修改（只写不读）。 */
   environment?: {
     enabled?: boolean
     dir?: string
     webuiToken?: string
   }
-  /** 会话轮换（v0.34.52）：整块提交，数值都用毫秒 / 个数 / 字。 */
   rotate?: {
     enabled?: boolean
     hours?: number[]
@@ -537,51 +371,31 @@ export interface RelayConfigPatch {
   replyChunkSize?: number
   commandPrefixes?: string[]
 }
-
-/** 失败信封里的错误。 */
 export interface RelayApiError {
   code: string
   message: string
 }
-
-/** 统一的成功 / 失败结果。 */
 export type RelayApiResult<T> =
   | { ok: true; value: T }
   | { ok: false; error: RelayApiError }
-
-/** 路由常量（与 host 侧保持同名同值）。 */
 export const STATUS_PATH = '/dsh-qq-relay/api/status'
 export const CONFIG_PATH = '/dsh-qq-relay/api/config'
 export const RECONNECT_PATH = '/dsh-qq-relay/api/reconnect'
-/** 重新绑定群项目（P4）：删映射并按当前项目目录重建。 */
 export const REBIND_PATH = '/dsh-qq-relay/api/rebind'
-/** 立即清理聊天记录 / 媒体（v0.13.0）。 */
 export const CLEANUP_PATH = '/dsh-qq-relay/api/cleanup'
-/** 最近消息（v0.14.0）：群号走 query，例如 ?groupId=100&limit=20。 */
 export const MESSAGES_PATH = '/dsh-qq-relay/api/messages'
-/** 解除单个群映射（v0.14.0）。 */
 export const MAPPING_DELETE_PATH = '/dsh-qq-relay/api/mapping/delete'
-/** 解除全部群映射（v0.14.0）。 */
 export const MAPPING_CLEAR_PATH = '/dsh-qq-relay/api/mapping/clear'
-/** 插件预设保存 / 读取（v0.20.0）。 */
 export const PRESETS_PATH = '/dsh-qq-relay/api/presets'
-/** 插件预设删除（v0.20.0）。 */
 export const PRESETS_DELETE_PATH = '/dsh-qq-relay/api/presets/delete'
-/** ComfyUI 连通性测试（v0.21.0）；body 可选 { baseUrl?, timeoutMs? }。 */
 export const COMFY_TEST_PATH = '/dsh-qq-relay/api/comfy/test'
-/** 环境页状态（v0.23.0）。 */
 export const ENV_PATH = '/dsh-qq-relay/api/env'
-/** 环境页动作（v0.23.0）；body { action, confirm? }。 */
 export const ENV_ACTION_PATH = '/dsh-qq-relay/api/env/action'
-/** 会话轮换（v0.34.52）：GET 读每组状态，POST { groupId } 立即换一次会话。 */
 export const ROTATE_PATH = '/dsh-qq-relay/api/rotate'
-
-/** 配置页用到的能力面（组合根注入 `fetch` 后得到实例）。 */
 export interface ChatSummaryConfig { enabled: boolean; offpeakOnly: boolean; dailyChars: number; weeklyChars: number }
 export interface ChatSummaryReport { groupId: number; kind: 'daily' | 'weekly'; day: string; text: string; records: number; empty: boolean; createdAt: number; missingDays?: string[]; sourceVersion?: number; sourceHandoffs?: { from: number; to: number }[]; uncoveredRecords?: number }
 export interface ChatSummaryView { groupId: number; config: ChatSummaryConfig; reports: ChatSummaryReport[]; running: string; error: string; directory: string; yesterday: string; previousWeek: string }
 export interface ChatSummaryAction { groupId: number; action: 'configure' | 'generate'; config?: ChatSummaryConfig; kind?: 'daily' | 'weekly'; day?: string }
-
 export interface RelaySettingsApi {
   getStatus(): Promise<RelayApiResult<RelayStatusView>>
   saveConfig(patch: RelayConfigPatch): Promise<RelayApiResult<RelayStatusView>>
@@ -593,25 +407,15 @@ export interface RelaySettingsApi {
   clearMappings(): Promise<RelayApiResult<RelayMappingsClearValue>>
   savePreset(preset: RelayPresetView): Promise<RelayApiResult<RelayPresetsValue>>
   deletePreset(id: string): Promise<RelayApiResult<RelayPresetsValue>>
-  /** ComfyUI 连通性测试（v0.21.0）：只探测，不改配置 / skill 注册。 */
   testComfy(input?: { baseUrl?: string; timeoutMs?: number }): Promise<RelayApiResult<RelayComfyTestValue>>
-  /** 环境页状态（v0.23.0）：步骤 + 动作目录 + 日志尾部。 */
   getEnv(): Promise<RelayApiResult<RelayEnvStatusView>>
-  /** 环境页动作（v0.23.0）：安装类必须带 confirm:true。 */
   envAction(input: { action: string; confirm?: boolean }): Promise<RelayApiResult<RelayEnvActionValue>>
-  /** 会话轮换状态（v0.34.52）：每组会话的寿命 / 轮数 / 上下文。 */
   getSummaries(groupId: number): Promise<RelayApiResult<ChatSummaryView>>
   summaryAction(input: ChatSummaryAction): Promise<RelayApiResult<ChatSummaryView>>
   getRotate(): Promise<RelayApiResult<RelayRotateStatusView>>
-  /** 立即换一次会话（v0.34.52）：等价 /new + 交接条。 */
   rotateNow(groupId: number): Promise<RelayApiResult<RelayRotateNowValue>>
 }
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
-/** 每群闸门状态数组兜底（旧 host 没有这个字段 → 空数组）。 */
+function isRecord(value: unknown): value is Record<string, unknown> { return value !== null && typeof value === 'object' && !Array.isArray(value) }
 function asGateGroups(value: unknown): RelayGateGroupStatusView[] {
   if (!Array.isArray(value)) return []
   return value.filter(isRecord).map((entry) => ({
@@ -625,8 +429,6 @@ function asGateGroups(value: unknown): RelayGateGroupStatusView[] {
     dshBusy: entry.dshBusy === true,
   }))
 }
-
-/** 最近消息数组兜底。 */
 function asPanelMessages(value: unknown): RelayPanelMessageView[] {
   if (!Array.isArray(value)) return []
   return value.filter(isRecord).map((entry) => ({
@@ -645,8 +447,6 @@ function asPanelMessages(value: unknown): RelayPanelMessageView[] {
       : [],
   }))
 }
-
-/** workspace 挂载失败数组兜底（旧 host 没有这个字段 → 空数组）。 */
 function asWorkspaceAttachIssues(value: unknown): RelayWorkspaceAttachIssueView[] {
   if (!Array.isArray(value)) return []
   return value.filter(isRecord).map((entry) => ({
@@ -656,8 +456,6 @@ function asWorkspaceAttachIssues(value: unknown): RelayWorkspaceAttachIssueView[
     at: typeof entry.at === 'number' ? entry.at : 0,
   })).filter((issue) => issue.sessionId !== '')
 }
-
-/** 预设数组兜底。 */
 function asPresets(value: unknown): RelayPresetView[] {
   if (!Array.isArray(value)) return []
   return value.filter(isRecord).map((entry) => {
@@ -677,8 +475,6 @@ function asPresets(value: unknown): RelayPresetView[] {
     }
   }).filter((preset) => preset.id !== '')
 }
-
-/** 模型目录兜底（null = 宿主未提供）。 */
 function asModelCatalog(value: unknown): RelayModelCatalogView | null {
   if (!isRecord(value) || !Array.isArray(value.groups)) return null
   const groups = value.groups.filter(isRecord).map((group) => ({
@@ -715,8 +511,6 @@ function asModelCatalog(value: unknown): RelayModelCatalogView | null {
     },
   }
 }
-
-/** 权限目录兜底。 */
 function asPermissionCatalog(value: unknown): RelayPermissionCatalogView | null {
   if (!isRecord(value) || !Array.isArray(value.options)) return null
   return {
@@ -728,8 +522,6 @@ function asPermissionCatalog(value: unknown): RelayPermissionCatalogView | null 
     defaultPreset: typeof value.defaultPreset === 'string' ? value.defaultPreset : '',
   }
 }
-
-/** agent preset 名册数组兜底（旧 host / 服务缺失 → 空数组）。 */
 function asAgentPresetItems(value: unknown): RelayAgentPresetView[] {
   if (!Array.isArray(value)) return []
   return value.filter(isRecord).map((entry) => ({
@@ -739,28 +531,13 @@ function asAgentPresetItems(value: unknown): RelayAgentPresetView[] {
     broken: typeof entry.broken === 'string' ? entry.broken : '',
   })).filter((entry) => entry.id !== '')
 }
-
-/** ComfyUI 队列兜底。 */
 function asComfyQueue(value: unknown): RelayComfyQueueView {
   if (!isRecord(value)) return { running: 0, pending: 0 }
-  return {
-    running: typeof value.running === 'number' ? value.running : 0,
-    pending: typeof value.pending === 'number' ? value.pending : 0,
-  }
+  return { running: typeof value.running === 'number' ? value.running : 0, pending: typeof value.pending === 'number' ? value.pending : 0, }
 }
-
-/**
- * ComfyUI 配置兜底（旧 host 没有 comfy 段 → 默认关闭）。
- * 默认值与 host 侧 `DEFAULT_COMFY` / `maskComfyConfig` 保持一致。
- */
 function asComfyConfig(value: unknown): RelayComfyConfigView {
   if (!isRecord(value)) {
-    return {
-      enabled: false,
-      baseUrl: 'http://192.168.1.10:8188',
-      timeoutMs: 30000,
-      skillEnabled: true,
-    }
+    return { enabled: false, baseUrl: 'http://192.168.1.10:8188', timeoutMs: 30000, skillEnabled: true, }
   }
   return {
     enabled: value.enabled === true,
@@ -771,11 +548,6 @@ function asComfyConfig(value: unknown): RelayComfyConfigView {
     skillEnabled: value.skillEnabled !== false,
   }
 }
-
-/**
- * skill 列表兜底：优先读新字段 `skills`（数组），回退旧 host 的单数 `skill`
- * （生成单元素数组）；坏数据一律回落空数组。
- */
 function asComfySkills(value: Record<string, unknown>): RelayComfySkillStateView[] {
   if (Array.isArray(value.skills)) {
     return value.skills.filter(isRecord).map((entry) => ({
@@ -784,19 +556,12 @@ function asComfySkills(value: Record<string, unknown>): RelayComfySkillStateView
       error: typeof entry.error === 'string' ? entry.error : '',
     })).filter((entry) => entry.name !== '')
   }
-  // 旧 host（v0.21.x）只有 comfy.skill 单数对象。
   const legacy = isRecord(value.skill) ? value.skill : null
   if (legacy === null) return []
   const name = typeof legacy.name === 'string' ? legacy.name : ''
   if (name === '') return []
-  return [{
-    name,
-    loaded: legacy.loaded === true,
-    error: typeof legacy.error === 'string' ? legacy.error : '',
-  }]
+  return [{ name, loaded: legacy.loaded === true, error: typeof legacy.error === 'string' ? legacy.error : '', }]
 }
-
-/** ComfyUI 运行状态兜底（旧 host 缺字段 → 全部关闭，页面不白屏）。 */
 function asComfyStatus(value: unknown): RelayComfyStatusView {
   if (!isRecord(value)) {
     return {
@@ -831,8 +596,6 @@ function asComfyStatus(value: unknown): RelayComfyStatusView {
     skills: asComfySkills(value),
   }
 }
-
-/** 「测试连接」的 probe 兜底（host 返回脏数据时用最新状态拼一个可渲染结果）。 */
 function asComfyProbe(value: unknown, fallback: RelayComfyStatusView): RelayComfyProbeView {
   if (!isRecord(value)) {
     return {
@@ -857,8 +620,6 @@ function asComfyProbe(value: unknown, fallback: RelayComfyStatusView): RelayComf
     latencyMs: typeof value.latencyMs === 'number' ? value.latencyMs : 0,
   }
 }
-
-/** 环境配置兜底（旧 host 没有 environment 段 → 默认开启 + 默认目录）。 */
 function asEnvConfig(value: unknown): RelayEnvConfigView {
   if (!isRecord(value)) {
     return { enabled: true, dir: '~/napcat-docker', webuiTokenConfigured: false }
@@ -869,8 +630,6 @@ function asEnvConfig(value: unknown): RelayEnvConfigView {
     webuiTokenConfigured: value.webuiTokenConfigured === true,
   }
 }
-
-/** 会话轮换配置兜底（v0.34.52；旧 host 没有该段时按默认值）。 */
 function asRotateConfig(value: unknown): RelayRotateConfigView {
   const numberOr = (raw: unknown, fallback: number): number =>
     typeof raw === 'number' && Number.isFinite(raw) && raw > 0 ? raw : fallback
@@ -884,8 +643,6 @@ function asRotateConfig(value: unknown): RelayRotateConfigView {
     handoffChars: numberOr(value.handoffChars, 1000),
   }
 }
-
-/** 轮换状态兜底（v0.34.52）。 */
 function asRotateStatus(value: unknown): RelayRotateStatusView {
   if (!isRecord(value)) return { config: null, groups: [] }
   const groups = Array.isArray(value.groups)
@@ -904,8 +661,6 @@ function asRotateStatus(value: unknown): RelayRotateStatusView {
     : []
   return { config: isRecord(value.config) ? asRotateConfig(value.config) : null, groups }
 }
-
-/** 环境步骤数组兜底。 */
 function asEnvSteps(value: unknown): RelayEnvStepView[] {
   if (!Array.isArray(value)) return []
   return value.filter(isRecord).map((entry) => ({
@@ -921,8 +676,6 @@ function asEnvSteps(value: unknown): RelayEnvStepView[] {
       : [],
   })).filter((entry) => entry.id !== '')
 }
-
-/** 环境动作目录兜底。 */
 function asEnvActions(value: unknown): RelayEnvActionView[] {
   if (!Array.isArray(value)) return []
   return value.filter(isRecord).map((entry) => ({
@@ -933,8 +686,6 @@ function asEnvActions(value: unknown): RelayEnvActionView[] {
     description: typeof entry.description === 'string' ? entry.description : '',
   })).filter((entry) => entry.id !== '')
 }
-
-/** 环境动作日志兜底。 */
 function asEnvLogEntries(value: unknown): RelayEnvLogEntryView[] {
   if (!Array.isArray(value)) return []
   return value.filter(isRecord).map((entry) => ({
@@ -944,8 +695,6 @@ function asEnvLogEntries(value: unknown): RelayEnvLogEntryView[] {
     text: typeof entry.text === 'string' ? entry.text : '',
   }))
 }
-
-/** 一键修复计划兜底（旧 host 没有 fixPlan → 空计划，页面不显示提示）。 */
 function asEnvFixPlan(value: unknown): RelayEnvFixPlanView {
   const source = isRecord(value) ? value : {}
   const sequence = Array.isArray(source.sequence)
@@ -969,8 +718,6 @@ function asEnvFixPlan(value: unknown): RelayEnvFixPlanView {
         },
   }
 }
-
-/** 环境页状态兜底（旧 host / 不支持时返回 null，页面显示「不支持」）。 */
 function asEnvStatus(value: unknown): RelayEnvStatusView | null {
   if (!isRecord(value)) return null
   const summary = isRecord(value.summary) ? value.summary : {}
@@ -986,10 +733,7 @@ function asEnvStatus(value: unknown): RelayEnvStatusView | null {
     checkedAt: typeof value.checkedAt === 'number' ? value.checkedAt : 0,
     running: running === null
       ? null
-      : {
-          action: typeof running.action === 'string' ? running.action : '',
-          startedAt: typeof running.startedAt === 'number' ? running.startedAt : 0,
-        },
+      : { action: typeof running.action === 'string' ? running.action : '', startedAt: typeof running.startedAt === 'number' ? running.startedAt : 0, },
     summary: {
       ok: typeof summary.ok === 'number' ? summary.ok : 0,
       warn: typeof summary.warn === 'number' ? summary.warn : 0,
@@ -999,17 +743,9 @@ function asEnvStatus(value: unknown): RelayEnvStatusView | null {
     steps: asEnvSteps(value.steps),
     fixPlan: asEnvFixPlan(value.fixPlan),
     actions: asEnvActions(value.actions),
-    log: {
-      cursor: typeof log.cursor === 'number' ? log.cursor : 0,
-      entries: asEnvLogEntries(log.entries),
-    },
+    log: { cursor: typeof log.cursor === 'number' ? log.cursor : 0, entries: asEnvLogEntries(log.entries), },
   }
 }
-
-/**
- * 把未知 JSON 读成状态快照。
- * 只做形状兜底（页面不能因为 host 版本漂移白屏），字段级默认值给全。
- */
 function asStatus(value: unknown): RelayStatusView | null {
   if (!isRecord(value)) return null
   const config = isRecord(value.config) ? value.config : {}
@@ -1022,10 +758,7 @@ function asStatus(value: unknown): RelayStatusView | null {
     connected: value.connected === true,
     login: login === null
       ? null
-      : {
-          userId: typeof login.userId === 'number' ? login.userId : 0,
-          nickname: typeof login.nickname === 'string' ? login.nickname : '',
-        },
+      : { userId: typeof login.userId === 'number' ? login.userId : 0, nickname: typeof login.nickname === 'string' ? login.nickname : '', },
     problems: Array.isArray(value.problems)
       ? value.problems.filter((problem): problem is string => typeof problem === 'string')
       : [],
@@ -1096,10 +829,7 @@ function asStatus(value: unknown): RelayStatusView | null {
         : { enabled: false, targets: [], silenceWindowMs: 10 * 60 * 1000 },
       agentPreset: typeof config.agentPreset === 'string' ? config.agentPreset : '',
       persona: isRecord(config.persona)
-        ? {
-            enabled: config.persona.enabled === true,
-            text: typeof config.persona.text === 'string' ? config.persona.text : '',
-          }
+        ? { enabled: config.persona.enabled === true, text: typeof config.persona.text === 'string' ? config.persona.text : '', }
         : { enabled: false, text: '' },
       comfy: asComfyConfig(config.comfy),
       comfySupported: config.comfySupported === true,
@@ -1116,11 +846,7 @@ function asStatus(value: unknown): RelayStatusView | null {
       accessTokenSource: config.accessTokenSource === 'settings' ? 'settings' : 'profile',
     },
     agentPresets: isRecord(value.agentPresets)
-      ? {
-          supported: value.agentPresets.supported === true,
-          items: asAgentPresetItems(value.agentPresets.items),
-          missing: value.agentPresets.missing === true,
-        }
+      ? { supported: value.agentPresets.supported === true, items: asAgentPresetItems(value.agentPresets.items), missing: value.agentPresets.missing === true, }
       : { supported: false, items: [], missing: false },
     presets: asPresets(value.presets),
     presetService: isRecord(value.presetService)
@@ -1149,9 +875,7 @@ function asStatus(value: unknown): RelayStatusView | null {
           groups: asGateGroups(value.gate.groups),
         }
       : null,
-    workspace: {
-      attachIssues: isRecord(value.workspace) ? asWorkspaceAttachIssues(value.workspace.attachIssues) : [],
-    },
+    workspace: { attachIssues: isRecord(value.workspace) ? asWorkspaceAttachIssues(value.workspace.attachIssues) : [], },
     mappings: mappings.map((entry) => ({
       groupId: typeof entry.groupId === 'number' ? entry.groupId : 0,
       sessionId: typeof entry.sessionId === 'string' ? entry.sessionId : '',
@@ -1161,8 +885,6 @@ function asStatus(value: unknown): RelayStatusView | null {
     })),
   }
 }
-
-/** 底层请求：只负责 fetch + 统一信封，`value` 保持 unknown 交给上层解释。 */
 async function requestEnvelope(
   fetchImpl: typeof fetch,
   path: string,
@@ -1178,9 +900,7 @@ async function requestEnvelope(
   let payload: unknown = null
   try {
     payload = await response.json()
-  } catch {
-    payload = null
-  }
+  } catch { payload = null }
   if (isRecord(payload) && payload.ok === true) {
     return { ok: true, value: payload.value }
   }
@@ -1195,34 +915,22 @@ async function requestEnvelope(
     },
   }
 }
-
-/** host 返回的形状无法识别时的统一失败结果。 */
 function badPayload<T>(): RelayApiResult<T> {
   return { ok: false, error: { code: 'BAD_PAYLOAD', message: 'host 返回了无法识别的数据。' } }
 }
-
-/**
- * 创建配置页 API。
- *
- * @param options.fetch - 注入的 fetch 实现（浏览器用 `globalThis.fetch`）
- */
 export function createRelaySettingsApi(options: { fetch: typeof fetch }): RelaySettingsApi {
   const fetchImpl = options.fetch
-
-  /** 所有返回「最新状态」的接口共用：成功时把 value 解释成状态快照。 */
   async function requestStatus(path: string, init?: RequestInit): Promise<RelayApiResult<RelayStatusView>> {
     const result = await requestEnvelope(fetchImpl, path, init)
     if (!result.ok) return result
     const status = asStatus(result.value)
     return status !== null ? { ok: true, value: status } : badPayload<RelayStatusView>()
   }
-
   const jsonPost = (body: unknown): RequestInit => ({
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   })
-
   return {
     getStatus: () => requestStatus(STATUS_PATH),
     saveConfig: (patch) => requestStatus(CONFIG_PATH, jsonPost(patch)),
@@ -1362,10 +1070,7 @@ export function createRelaySettingsApi(options: { fetch: typeof fetch }): RelayS
       return {
         ok: true,
         value: {
-          mapping: {
-            groupId: typeof mapping.groupId === 'number' ? mapping.groupId : groupId,
-            removed: mapping.removed === true,
-          },
+          mapping: { groupId: typeof mapping.groupId === 'number' ? mapping.groupId : groupId, removed: mapping.removed === true, },
           status,
         },
       }

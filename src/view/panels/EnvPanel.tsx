@@ -1,39 +1,22 @@
-/**
- * 「环境」二级页（v0.23.0，client View 层）：
- * 把 docs/onebot-channel.md §3 的手工步骤收敛成 7 个状态 + 按钮（环境目录 / Docker CLI /
- * 容器引擎 / compose 文件 / NapCat 容器 / QQ 登录 / OneBot 配置 / 插件回填）。
- *
- * 数据源是 `GET /dsh-qq-relay/api/env`（见 src/viewmodel/env.ts）；动作走
- * `POST /api/env/action`，安装类动作在执行前二次确认。目录 / token 属于配置字段，
- * 用顶部的「保存并重连」落盘（只写 token，页面不回显）。
- */
-
 import { useEffect } from 'react'
 import type { ReactElement } from 'react'
-
 import { Block, Button, Card, Line, Row, StatusDot, TextInput, Toggle } from '../controls.js'
 import type { StatusTone } from '../../viewmodel/settings.js'
 import type { RelaySettingsModel } from '../../viewmodel/settings.js'
 import { useRelayEnv, type RelayEnvModel } from '../../viewmodel/env.js'
 import type { RelayEnvActionView, RelayEnvStepView } from '../../model/api.js'
-
-/** 步骤状态 → 状态点色调。 */
 function toneOf(status: string): StatusTone {
   if (status === 'ok') return 'ok'
   if (status === 'warn') return 'warn'
   if (status === 'error') return 'error'
   return 'muted'
 }
-
-/** 步骤状态 → 中文标签。 */
 function labelOf(status: string): string {
   if (status === 'ok') return '正常'
   if (status === 'warn') return '待处理'
   if (status === 'error') return '未通过'
   return '跳过'
 }
-
-/** 动作按钮：确认类动作先弹 confirm，再带 confirm:true 发给 host。 */
 function ActionButton(props: {
   action: RelayEnvActionView
   disabled: boolean
@@ -45,7 +28,6 @@ function ActionButton(props: {
   const handle = (): void => {
     if (action.confirm) {
       const confirmFn = (globalThis as { confirm?: (message: string) => boolean }).confirm
-      // 没有确认能力就不执行系统类动作（不能默认「同意」）。
       if (typeof confirmFn !== 'function') return
       const approved = confirmFn(action.title + '\n\n' + action.description)
       if (!approved) return
@@ -58,8 +40,6 @@ function ActionButton(props: {
     </Button>
   )
 }
-
-/** 一个步骤在表格里的一行。 */
 function StepRow(props: {
   step: RelayEnvStepView
   catalog: Map<string, RelayEnvActionView>
@@ -104,8 +84,6 @@ function StepRow(props: {
     </tr>
   )
 }
-
-/** 环境配置 + 检查清单 + 动作日志。 */
 export function EnvPanel({ model }: { model: RelaySettingsModel }): ReactElement {
   const env = useRelayEnv()
   const status = env.env
@@ -116,14 +94,11 @@ export function EnvPanel({ model }: { model: RelaySettingsModel }): ReactElement
   const legacyNote = model.status !== null && !model.status.config.environmentSupported
     ? <Line tone="warn">宿主版本较旧，需重启该 profile 的 GUI 后此页才生效。</Line>
     : null
-
-  // open-webui 返回链接后新开标签页（浏览器可能拦截弹窗：下面同时给出手动链接）。
   useEffect(() => {
     if (env.webuiUrl === null) return
     const open = (globalThis as { open?: (url: string) => unknown }).open
     if (typeof open === 'function') open(env.webuiUrl)
   }, [env.webuiUrl])
-
   const summary = status === null
     ? null
     : (
@@ -134,7 +109,6 @@ export function EnvPanel({ model }: { model: RelaySettingsModel }): ReactElement
         {status.running !== null ? ' · 正在执行：' + status.running.action : ''}
       </span>
     )
-
   const table = status === null ? (
     <Block><p className="qqr-empty">环境状态读取中…</p></Block>
   ) : status.checkedAt === 0 && status.checking ? (
@@ -166,19 +140,12 @@ export function EnvPanel({ model }: { model: RelaySettingsModel }): ReactElement
       </table>
     </div>
   )
-
   const plan = status === null ? null : status.fixPlan
   const planTitles = plan === null ? [] : plan.titles
-
-  /**
-   * 一键修复：host 会在计划里列出「这次会做什么」；含安装 / 启动引擎 / 覆盖 compose 时
-   * 先弹一次确认（host 侧同样强制校验 confirm:true，不只靠页面）。
-   */
   const handleFixAll = (): void => {
     const needsConfirm = plan !== null && plan.needsConfirm
     if (needsConfirm) {
       const confirmFn = (globalThis as { confirm?: (message: string) => boolean }).confirm
-      // 没有确认能力就不执行（不能默认「同意」系统类动作）。
       if (typeof confirmFn !== 'function') return
       const approved = confirmFn(
         '一键修复会依次执行：\n' + planTitles.join(' → ')
@@ -188,7 +155,6 @@ export function EnvPanel({ model }: { model: RelaySettingsModel }): ReactElement
     }
     env.run('fix-all', { confirm: needsConfirm, onDone })
   }
-
   const planHint = status === null || !status.supported || !status.enabled
     ? null
     : (
@@ -201,7 +167,6 @@ export function EnvPanel({ model }: { model: RelaySettingsModel }): ReactElement
           : ''}
       </p>
     )
-
   const actionsBar = status === null || !status.supported || !status.enabled
     ? null
     : (
@@ -220,7 +185,6 @@ export function EnvPanel({ model }: { model: RelaySettingsModel }): ReactElement
           : null}
       </div>
     )
-
   return (
     <div className="qqr-panel">
       <Card>
@@ -262,7 +226,6 @@ export function EnvPanel({ model }: { model: RelaySettingsModel }): ReactElement
           </p>
         </Block>
       </Card>
-
       <Card>
         <Block>
           <h4 className="qqr-subhead">检查清单</h4>
@@ -285,7 +248,6 @@ export function EnvPanel({ model }: { model: RelaySettingsModel }): ReactElement
           )
           : null}
       </Card>
-
       <Card>
         <Block>
           <h4 className="qqr-subhead">动作日志</h4>
@@ -300,7 +262,6 @@ export function EnvPanel({ model }: { model: RelaySettingsModel }): ReactElement
             )}
         </Block>
       </Card>
-
       <Card>
         <Block>
           <h4 className="qqr-subhead">安全边界</h4>

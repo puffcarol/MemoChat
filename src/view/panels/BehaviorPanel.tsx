@@ -1,14 +1,7 @@
-/**
- * 「行为」二级页：出向文本切分 / 直通前缀 / 闸门参数与实时状态（client View 层）。
- */
-
 import type { ReactElement } from 'react'
-
 import { Block, Card, Line, Row, Select, TextArea, TextInput, Toggle } from '../controls.js'
 import { formatAgo, formatClockTime } from '../../model/form.js'
 import type { RelaySettingsModel } from '../../viewmodel/settings.js'
-
-/** 闸门每群实时状态表（只读，5 秒轮询）。 */
 function GateStatusCard({ model }: { model: RelaySettingsModel }): ReactElement | null {
   const gate = model.status?.gate ?? null
   if (gate === null || gate.groups.length === 0) return null
@@ -52,8 +45,6 @@ function GateStatusCard({ model }: { model: RelaySettingsModel }): ReactElement 
     </Card>
   )
 }
-
-/** 会话轮换状态表（只读 + 手动换会话，5 秒轮询）。 */
 export function RotateStatusCard({ model }: { model: RelaySettingsModel }): ReactElement | null {
   const state = model.rotate
   const view = state.view
@@ -132,8 +123,6 @@ export function RotateStatusCard({ model }: { model: RelaySettingsModel }): Reac
     </Card>
   )
 }
-
-/** 行为配置。 */
 export function BehaviorPanel({ model }: { model: RelaySettingsModel }): ReactElement {
   const { form, updateField } = model
   const presets = model.status?.agentPresets ?? null

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRelaySettingsApi, type ChatSummaryAction, type ChatSummaryView } from '../model/api.js'
-
 export function useChatSummaries(groups: number[]) {
   const [groupId, setGroupId] = useState(groups[0] ?? 0)
   const [view, setView] = useState<ChatSummaryView | null>(null)

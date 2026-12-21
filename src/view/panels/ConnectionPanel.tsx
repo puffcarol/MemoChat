@@ -1,13 +1,6 @@
-/**
- * 「连接」二级页：协议端地址 / token / bot 账号 / 群白名单 + 运行状态（client View 层）。
- */
-
 import type { ReactElement } from 'react'
-
 import { Block, Card, Line, Row, TextInput } from '../controls.js'
 import type { RelaySettingsModel } from '../../viewmodel/settings.js'
-
-/** 运行状态块：把 status 里只读的运行信息摊平成一屏。 */
 function RuntimeCard({ model }: { model: RelaySettingsModel }): ReactElement {
   const { status } = model
   const login = status?.login ?? null
@@ -40,8 +33,6 @@ function RuntimeCard({ model }: { model: RelaySettingsModel }): ReactElement {
     </Card>
   )
 }
-
-/** 连接配置。 */
 export function ConnectionPanel({ model }: { model: RelaySettingsModel }): ReactElement {
   const { form, updateField } = model
   return (

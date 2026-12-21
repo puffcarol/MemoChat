@@ -1,15 +1,6 @@
-/**
- * 「预设」二级页（v0.20.0，client View 层）：
- * 列出插件管理的 QQ 预设（persona + 模型 / 思考层级 / 权限），可新建 / 编辑 / 删除。
- * 数据源是 host 的 `presets.json`；保存后 host 动态注册成 DSH agent preset。
- */
-
 import type { ReactElement } from 'react'
-
 import { Block, Button, Card, Line, Row, Select, TextArea, TextInput } from '../controls.js'
 import type { RelaySettingsModel } from '../../viewmodel/settings.js'
-
-/** 预设列表 + 编辑器。 */
 export function PresetsPanel({ model }: { model: RelaySettingsModel }): ReactElement {
   const { status, presets, presetDraft, presetEditingId, presetBusy, updatePresetDraft } = model
   const catalog = status?.modelCatalog ?? null
@@ -19,29 +10,20 @@ export function PresetsPanel({ model }: { model: RelaySettingsModel }): ReactEle
   const selectedModel = models.find((item) => item.id === presetDraft.model)
   const efforts = selectedModel?.efforts ?? []
   const permissionOptions = status?.permissionCatalog?.options ?? []
-
   const providerOptions = [
     { value: '', label: '不指定（跟随 DSH 默认）' },
     ...providers.map((provider) => ({ value: provider.id, label: provider.name !== '' ? provider.name : provider.id })),
   ]
-  const modelOptions = [
-    { value: '', label: '不指定' },
-    ...models.map((item) => ({ value: item.id, label: item.name !== '' ? item.name : item.id })),
-  ]
-  const effortOptions = [
-    { value: '', label: '默认' },
-    ...efforts.map((effort) => ({ value: effort.id, label: effort.name !== '' ? effort.name : effort.id })),
-  ]
+  const modelOptions = [ { value: '', label: '不指定' }, ...models.map((item) => ({ value: item.id, label: item.name !== '' ? item.name : item.id })), ]
+  const effortOptions = [ { value: '', label: '默认' }, ...efforts.map((effort) => ({ value: effort.id, label: effort.name !== '' ? effort.name : effort.id })), ]
   const permissionSelectOptions = [
     { value: '', label: '不指定（跟随当前）' },
     ...permissionOptions.map((option) => ({ value: option.value, label: option.name !== '' ? option.name : option.value })),
   ]
-
   const editing = presetEditingId !== null
   const serviceNote = status !== null && !status.presetService.supported
     ? <Line tone="warn">宿主没有提供 agentPresets 服务（或尚未就绪）：预设会保存在本地，但暂时无法在 DSH 里选到，重启 GUI 后再看。</Line>
     : null
-
   return (
     <div className="qqr-panel">
       <Card>
@@ -109,7 +91,6 @@ export function PresetsPanel({ model }: { model: RelaySettingsModel }): ReactEle
           )}
         </Block>
       </Card>
-
       {editing ? (
         <Card>
           <Block>

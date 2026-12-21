@@ -1,30 +1,12 @@
-/**
- * 「画图 / 视频」二级页（v0.22.0，client View 层）：
- * 管理 ComfyUI 连接（启用 / 地址 / 超时 / skill 开关 / 测试连接），
- * 逐条展示 comfy-image（出图）与 comfy-video（视频）两个 skill 的加载状态，
- * 并说明在群里怎么用。数据源是 host 状态快照里的 `config.comfy` 与 `comfy`；
- * 「测试连接」走 `POST /dsh-qq-relay/api/comfy/test`。
- */
-
 import type { ReactElement } from 'react'
-
 import { Block, Button, Card, Line, Row, StatusLineView, TextInput, Toggle } from '../controls.js'
 import { formatAgo } from '../../model/form.js'
 import type { RelaySettingsModel } from '../../viewmodel/settings.js'
-
-/** skill 名的中文用途注释（未知名字原样显示）。 */
-const SKILL_LABELS: Record<string, string> = {
-  'comfy-image': '出图',
-  'comfy-video': '视频',
-}
-
-/** skill 名 + 用途，例如 comfy-video（视频）。 */
+const SKILL_LABELS: Record<string, string> = { 'comfy-image': '出图', 'comfy-video': '视频', }
 function skillLabel(name: string): string {
   const label = SKILL_LABELS[name]
   return label === undefined ? name : name + '（' + label + '）'
 }
-
-/** 探测结果表格里的一行。 */
 function ProbeRow({ label, value }: { label: string; value: string }): ReactElement {
   return (
     <tr>
@@ -33,8 +15,6 @@ function ProbeRow({ label, value }: { label: string; value: string }): ReactElem
     </tr>
   )
 }
-
-/** 画图配置 + 运行状态 + 使用说明。 */
 export function ComfyPanel({ model }: { model: RelaySettingsModel }): ReactElement {
   const { form, updateField, status, comfyProbe } = model
   const comfy = status?.comfy ?? null
@@ -42,7 +22,6 @@ export function ComfyPanel({ model }: { model: RelaySettingsModel }): ReactEleme
   const legacyNote = status !== null && !status.config.comfySupported
     ? <Line tone="warn">宿主版本较旧，需重启该 profile 的 GUI 后此页才生效。</Line>
     : null
-
   const probeTable = probe === null ? null : (
     <div className="qqr-scroll">
       <table className="qqr-table">
@@ -67,7 +46,6 @@ export function ComfyPanel({ model }: { model: RelaySettingsModel }): ReactEleme
       </table>
     </div>
   )
-
   const statusTable = comfy === null ? (
     <Block><p className="qqr-empty">状态读取中…</p></Block>
   ) : !comfy.enabled ? (
@@ -110,7 +88,6 @@ export function ComfyPanel({ model }: { model: RelaySettingsModel }): ReactEleme
       </table>
     </div>
   )
-
   const unloadedSkills = comfy === null ? [] : comfy.skills.filter((skill) => !skill.loaded)
   const skillHint = comfy !== null && comfy.enabled && comfy.reachable && unloadedSkills.length > 0
     ? (comfy.skillEnabled
@@ -122,7 +99,6 @@ export function ComfyPanel({ model }: { model: RelaySettingsModel }): ReactEleme
       )
       : <Line tone="muted">画图 / 视频能力已开启，但「连接成功后加载 skill」是关闭的：打开上面的开关并保存后才会加载。</Line>)
     : null
-
   return (
     <div className="qqr-panel">
       <Card>
@@ -176,7 +152,6 @@ export function ComfyPanel({ model }: { model: RelaySettingsModel }): ReactEleme
           {probeTable}
         </Block>
       </Card>
-
       <Card>
         <Block>
           <h4 className="qqr-subhead">运行状态</h4>
@@ -188,7 +163,6 @@ export function ComfyPanel({ model }: { model: RelaySettingsModel }): ReactEleme
         </Block>
         {statusTable}
       </Card>
-
       <Card>
         <Block>
           <h4 className="qqr-subhead">在群里画图 / 做视频</h4>

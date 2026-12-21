@@ -2,7 +2,6 @@ import { useEffect, useState, type ReactElement } from 'react'
 import { Block, Button, Card, Row, Select, TextInput, Toggle } from '../controls.js'
 import { useChatSummaries } from '../../viewmodel/chat-summaries.js'
 import type { RelaySettingsModel } from '../../viewmodel/settings.js'
-
 export function ChatSummariesCard({ model }: { model: RelaySettingsModel }): ReactElement {
   const groups = model.status?.config.groups ?? []
   const state = useChatSummaries(groups)

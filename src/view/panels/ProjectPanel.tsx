@@ -1,23 +1,14 @@
-/**
- * 「项目」二级页：默认项目目录 / 会话标题 / 群项目目录表 + 最近消息（client View 层）。
- */
-
 import type { ReactElement } from 'react'
-
 import { Block, Button, Card, Line, Row, TextInput } from '../controls.js'
 import { formatClockTime } from '../../model/form.js'
 import type { RelaySettingsModel } from '../../viewmodel/settings.js'
 import type { RelayPanelMessageView } from '../../model/api.js'
-
-/** 面板消息里的媒体标记（只读展示，不暴露 URL）。 */
 function mediaLabels(media: RelayPanelMessageView['media']): string[] {
   const labels: Record<string, string> = { image: '图片', sticker: '表情', face: '表情', video: '视频', voice: '语音', file: '文件' }
   return media.map((entry) => (entry.status === 'failed'
     ? (entry.kind === 'file' ? '[群文件下载失败]' : '[媒体下载失败]')
     : '[' + (labels[entry.kind] ?? '媒体') + ']'))
 }
-
-/** 最近消息：某群最近 24 小时（最多 20 条）的只读视图。 */
 function MessagesCard({ model }: { model: RelaySettingsModel }): ReactElement | null {
   const { messages } = model
   if (messages.groupId === null) return null
@@ -61,8 +52,6 @@ function MessagesCard({ model }: { model: RelaySettingsModel }): ReactElement | 
     </Card>
   )
 }
-
-/** 群项目目录表：每行可改目录、重新绑定、看消息、解除绑定。 */
 function ProjectsCard({ model }: { model: RelaySettingsModel }): ReactElement {
   const { status, projectRows, busy, loading } = model
   return (
@@ -162,8 +151,6 @@ function ProjectsCard({ model }: { model: RelaySettingsModel }): ReactElement {
     </Card>
   )
 }
-
-/** 项目配置。 */
 export function ProjectPanel({ model }: { model: RelaySettingsModel }): ReactElement {
   const { form, updateField } = model
   return (

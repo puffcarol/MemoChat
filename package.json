@@ -39,7 +39,8 @@
     "build": "vite build",
     "watch": "vite build --watch",
     "typecheck": "tsc --noEmit",
-    "check": "node scripts/check-syntax.mjs && tsc --noEmit && node scripts/check-docs.mjs",
+    "check": "node scripts/check-syntax.mjs && node scripts/check-invariants.mjs && tsc --noEmit && node scripts/check-docs.mjs",
+    "check:invariants": "node scripts/check-invariants.mjs",
     "check:docs": "node scripts/check-docs.mjs",
     "test": "node --test test/*.test.js"
   },
