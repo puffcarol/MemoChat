@@ -1,0 +1,30 @@
+# dsh-qq-relay bundle patch: inserts the plugin row into the profile
+# roster. Applied as a profile bundle layer (the `dsh.bundle.patch` manifest
+# field); activate with
+# `dsh plugin --profile <name> add link:<path-to-this-package>` — the target
+# profile's GUI has to be restarted before the row takes effect.
+#
+# One bare plugin row for both halves:
+#  - host (`lib/index.js`, exports "."): OneBot 11 forward-WS client, message
+#    gate, qq_send tool and approval bridge;
+#  - client (exports "./client" -> `lib/client.js`, served at
+#    /plugins/dsh-qq-relay/client.js): the configuration page rendered on this
+#    bundle's own page in the Plugins panel (`plugins.bundle.config`, keyed by
+#    this package name); the browser half's module graph order is declared by
+#    `dsh.client.inject` in package.json.
+#
+# v0.8.0: both halves are live — host runs the OneBot relay / gate / qq_send /
+# approval bridge; client renders the bundle's configuration page (status, config,
+# per-group project dirs, rebind). v0.17.0 moved it from `settings.section` to
+# `plugins.bundle.config` and split the form into 连接 / 项目 / 行为 / 记录 sub-pages.
+# v0.18.0 fixes the trigger rules (quoting someone else / @-ing someone else no longer
+# starts a turn) and adds the optional proxy-reply section (`proxyReply`).
+# v0.19.0 adds a plugin-provided agent preset (formerly declared statically here) and
+# persona support; v0.20.0 moves presets into `presets.json` (editable in the page)
+# and registers them dynamically at boot, so this patch stays a single plugin row.
+# v0.21.0 adds the optional ComfyUI drawing capability: the host probes the
+# configured service and registers the bundled `comfy-image` skill at runtime
+# (no extra row / preset changes needed).
+- insert:
+    - id: dsh-qq-relay
+      name: dsh-qq-relay

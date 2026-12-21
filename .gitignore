@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.pnpm-store/
+*.log
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*.bak-*
+*.before-*
+.qq-relay/
+assets/
+stickers/

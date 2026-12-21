@@ -1,0 +1,59 @@
+{
+  "name": "dsh-qq-relay",
+  "version": "0.34.56",
+  "description": "MemoChat：基于 DeepSeek Harness（DSH）与 dsh-qq-relay 二次开发的多人群聊对话与记忆管理 Agent 插件（OneBot 11 / WebSocket）。",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-ui-slots"
+      ]
+    }
+  },
+  "files": [
+    "lib/**/*.js",
+    "lib/**/*.js.map",
+    "lib/skills/**",
+    "src",
+    "scripts",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FablerTan/dsh-qq-relay.git"
+  },
+  "scripts": {
+    "build": "vite build",
+    "watch": "vite build --watch",
+    "typecheck": "tsc --noEmit",
+    "check": "node scripts/check-syntax.mjs && tsc --noEmit && node scripts/check-docs.mjs",
+    "check:docs": "node scripts/check-docs.mjs",
+    "test": "node --test test/*.test.js"
+  },
+  "peerDependencies": {
+    "react": "^18.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.1",
+    "@types/react": "~18.3.1",
+    "@types/react-dom": "~18.3.7",
+    "@vitejs/plugin-react": "^4.0.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "~5.7.2",
+    "vite": "^6.0.0"
+  }
+}
